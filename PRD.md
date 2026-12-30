@@ -55,7 +55,7 @@ Accounts:
 ## Open questions
 
 1. Is a frontend planned?
-2. Which feature comes next: a filter by type, search, sorting, statistics or something else?
+2. Which feature comes after the tasks in `ROADMAP.md`: search, statistics or something else?
 3. Can a user set or correct the completion date, for example for a book they finished last year?
 4. Can a user remove the rating of a completed item?
 5. Must the completion date be deleted when an item is no longer completed?
