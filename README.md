@@ -1,6 +1,6 @@
 # mediateka-api
 
-A REST API to keep a personal list of books, movies, series and games. Each user has their own list. Each item has a title, a type, a status, a rating and a completion date. There is no frontend: use `curl` or any HTTP client.
+A REST API to keep a personal list of books, movies, series and games. Each user has their own list. Each item has a title, a type, a status, a rating and a completion date. There is no frontend: use the Swagger UI page at `/docs`, `curl` or any HTTP client.
 
 Stack: Node.js 24, Express 5, Prisma 7 with SQLite, Zod 4.
 
@@ -42,6 +42,16 @@ Stack: Node.js 24, Express 5, Prisma 7 with SQLite, Zod 4.
 | `demo@example.com` | `password123` |
 
 The demo user has 44 media items.
+
+## API documentation
+
+With the server running, open `http://localhost:3000/docs`. The page describes every endpoint and can send requests. It opens without login.
+
+To log in as the demo user, open `POST /auth/login`, select **Try it out**, then **Execute**. The example already contains the email and password. The browser then sends the session cookie with the next requests.
+
+Requests from the page are real: they change `dev.db`, and a deleted item cannot be restored.
+
+The source of the page is `docs/openapi.yaml`. Restart the server after you change this file.
 
 ## Try it with curl
 

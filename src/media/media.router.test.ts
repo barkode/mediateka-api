@@ -65,6 +65,13 @@ describe("GET /media/:id", () => {
 
     expect(res.status).toBe(404);
   });
+
+  it("rejects an id with a malformed URL escape", async () => {
+    const res = await agent.get("/media/%ZZ");
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("errors.path");
+  });
 });
 
 describe("PATCH /media/:id", () => {

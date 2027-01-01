@@ -4,6 +4,8 @@ import { ZodError } from "zod";
 
 // Key in `errors` for a problem with the body as a whole.
 const BODY_FIELD = "body";
+// Key in `errors` for a URL path that cannot be decoded.
+const PATH_FIELD = "path";
 
 type ValidationIssue = {
   path: PropertyKey[];
@@ -38,6 +40,12 @@ function validationErrorBody(error: ZodError) {
   };
 }
 
+// Express throws a plain URIError with the status 400 when a path parameter has
+// a malformed escape, such as /media/%ZZ.
+function isPathDecodeError(err: unknown): err is URIError {
+  return err instanceof URIError && "status" in err && err.status === 400;
+}
+
 export function errorHandler(
   err: unknown,
   req: Request,
@@ -51,6 +59,12 @@ export function errorHandler(
 
   if (err instanceof ZodError) {
     res.status(400).json(validationErrorBody(err));
+    return;
+  }
+
+  if (isPathDecodeError(err)) {
+    const { message } = err;
+    res.status(400).json({ message, errors: { [PATH_FIELD]: [message] } });
     return;
   }
 

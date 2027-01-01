@@ -7,6 +7,7 @@ REST API for personal lists of books, movies, series and games. It runs only loc
 - `PRD.md`: product scope, business rules and open product questions. Read it before you add or change a feature, an endpoint, a validation limit or a data field. If the task depends on an open question there, ask the user.
 - `ROADMAP.md`: read it when you choose, start or finish a task from the roadmap.
 - `specs/`: one spec per feature. Read the spec of a feature before you plan, implement, test or change that feature.
+- `docs/openapi.yaml`: the OpenAPI description of the API, shown at `/docs`. Update it in the same change when you add, change or remove an endpoint, including its fields, limits, behavior and error responses.
 
 ## Checks
 
@@ -31,7 +32,7 @@ Helpers:
 - `hashToken` in `src/helpers/hash-token.ts`: the database stores only the hash of a session token.
 - `applyCompletionRule(current, changes, now)` in `src/media/completion-rule.ts`: the only place that decides `status`, `rating` and `completedAt`. Every service write to these fields goes through it.
 - `mediaSelect` in `src/media/media.service.ts`: the public fields of a media item. Use it in every query that returns an item.
-- `createError(status, message)` from `http-errors`: throw it in services. `src/middleware/error-handler.ts` turns it, and any `ZodError`, into the JSON response.
+- `createError(status, message)` from `http-errors`: throw it in services. `src/middleware/error-handler.ts` turns it, any `ZodError`, and the `URIError` that Express throws for a malformed escape in a path parameter, into the JSON response.
 
 Zod schemas (derive input types with `z.infer`):
 

@@ -24,6 +24,11 @@ flowchart TD
       completionRule["completion-rule.ts"]
     end
 
+    subgraph docs["docs/"]
+      docsRouter["docs.router.ts"]
+      openapi["openapi.ts"]
+    end
+
     subgraph middleware["middleware/"]
       authenticate["authenticate.ts"]
       validate["validate.ts"]
@@ -50,6 +55,7 @@ flowchart TD
     seed["seed.ts"]
   end
 
+  openapiYaml["docs/openapi.yaml"]
   generated["generated/prisma/"]
   sqlite[("SQLite")]
 
@@ -59,6 +65,7 @@ flowchart TD
   app --> logger
   app --> authRouter
   app --> mediaRouter
+  app --> docsRouter
   app --> notFound
   app --> errorHandler
   logger --> env
@@ -86,10 +93,13 @@ flowchart TD
   mediaService --> generated
   mediaSchema --> generated
 
+  docsRouter --> openapi
+
   prismaClient --> env
   prismaClient --> generated
   seed --> generated
 
+  openapi -. "reads at startup" .-> openapiYaml
   prismaSchema -. "prisma generate" .-> generated
   prismaClient -. "queries" .-> sqlite
   migrations -. "create tables" .-> sqlite
