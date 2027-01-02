@@ -12,7 +12,7 @@ Each user is one person who keeps their own list. Users do not see each other's 
 
 - Register, log in, log out and get the current user.
 - Add, read, change and delete items in the user's own list.
-- List items in pages, with an optional filter by status and optional sorting by rating.
+- List items in pages, with optional filters by type and status and optional sorting by rating.
 
 An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`planned`, `in_progress`, `completed`), a rating and a completion date.
 

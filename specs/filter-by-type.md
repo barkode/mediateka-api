@@ -20,6 +20,7 @@ A user can narrow their own list to one type of item: only books, only movies, o
 
 - These are all invalid: an unknown type (`type=comic`), an empty value (`type=`), a different letter case (`type=BOOK`), and `type` that appears more than once, even with the same value.
 - When no item matches, the response is 200 with an empty `items`, and `totalItems` and `totalPages` are 0.
+- When `page` is after the last page of the filtered list, the response is 200 with an empty `items` and the real totals, the same as without the filter.
 
 ## Out of scope
 
@@ -32,4 +33,4 @@ A user can narrow their own list to one type of item: only books, only movies, o
 
 ## Open questions
 
-1. What must the response be when `page` is after the last page of the filtered list? Today, for any list, it is 200 with an empty `items` and the real totals.
+None.

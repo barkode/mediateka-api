@@ -42,7 +42,7 @@ Staying up to date:
 - A protected request sent from the page without a session gets the API's normal 401 response.
 - `DELETE` works from the page like any other request and removes the item permanently.
 - The 404 description says that another user's item gives the same response as an item that does not exist.
-- The list description says that an unknown query parameter is ignored: `GET /media?type=book` returns items of all types.
+- The list description says that an unknown query parameter is ignored: `GET /media?author=Tolkien` returns the same list as `GET /media`.
 - The update description says that `rating: null` gives a 400 error, so a client cannot remove only the rating.
 - The update description says that an item that is no longer completed loses its rating and completion date.
 - The tests see only endpoints that are registered as routes. An endpoint added with `app.use(path, handler)` passes unnoticed.

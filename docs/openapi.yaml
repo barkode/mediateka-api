@@ -168,10 +168,15 @@ paths:
       operationId: listMedia
       summary: List items
       description: |
-        Returns one page of the user's own items. Without `sort`, the newest items come first, by creation date. The status filter and the sort apply to the whole list before it is divided into pages.
+        Returns one page of the user's own items. Without `sort`, the newest items come first, by creation date. The type and status filters work together. The filters apply first, then the sort, then the list is divided into pages. The totals count only the filtered items.
 
-        An unknown query parameter is ignored without an error. For example, `GET /media?type=book` returns items of all types.
+        An unknown query parameter is ignored without an error. For example, `GET /media?author=Tolkien` returns the same list as `GET /media`.
       parameters:
+        - name: type
+          in: query
+          description: Return only the items of this type. The value is case-sensitive. Any other value, an empty value or a repeated `type` gives a 400 error.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: status
           in: query
           description: Return only the items with this status.

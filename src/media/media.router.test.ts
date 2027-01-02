@@ -167,6 +167,114 @@ describe("GET /media", () => {
     expect(res.body).toHaveProperty("errors.page");
   });
 
+  describe("filtered by type", () => {
+    beforeEach(async () => {
+      const items = [
+        { title: "Book five", type: "book", status: "completed", rating: 5 },
+        { title: "Movie", type: "movie", status: "completed", rating: 4 },
+        { title: "Book planned", type: "book", status: "planned" },
+        { title: "Series", type: "series", status: "planned" },
+        { title: "Book three", type: "book", status: "completed", rating: 3 },
+        { title: "Game", type: "game", status: "planned" },
+      ];
+      for (const item of items) {
+        await agent.post("/media").send(item);
+      }
+    });
+
+    it.each([
+      ["book", ["Book three", "Book planned", "Book five"]],
+      ["movie", ["Movie"]],
+      ["series", ["Series"]],
+      ["game", ["Game"]],
+    ])(
+      "returns only items of the type %s, newest first",
+      async (type, titles) => {
+        const res = await agent.get(`/media?type=${type}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({
+          items: titles.map((title) => ({ title, type })),
+          totalItems: titles.length,
+          totalPages: 1,
+        });
+      },
+    );
+
+    it("returns items of all types without a type", async () => {
+      const res = await agent.get("/media");
+
+      expect(res.body).toMatchObject({ totalItems: 6 });
+    });
+
+    it("applies the type and status filters together", async () => {
+      const res = await agent.get("/media?type=book&status=completed");
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Book three" }, { title: "Book five" }],
+        totalItems: 2,
+      });
+    });
+
+    it("sorts the filtered list before dividing it into pages", async () => {
+      const first = await agent.get(
+        "/media?type=book&sort=rating_desc&perPage=2",
+      );
+      const second = await agent.get(
+        "/media?type=book&sort=rating_desc&perPage=2&page=2",
+      );
+
+      expect(first.body).toMatchObject({
+        items: [{ title: "Book five" }, { title: "Book three" }],
+        totalItems: 3,
+        totalPages: 2,
+      });
+      expect(second.body).toMatchObject({
+        items: [{ title: "Book planned" }],
+        totalItems: 3,
+        totalPages: 2,
+      });
+    });
+
+    it("returns an empty list when no item matches", async () => {
+      const res = await agent.get("/media?type=game&status=completed");
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        items: [],
+        totalItems: 0,
+        totalPages: 0,
+      });
+    });
+
+    it("returns no items and the real totals after the last page", async () => {
+      const res = await agent.get("/media?type=book&page=9");
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        items: [],
+        page: 9,
+        totalItems: 3,
+        totalPages: 1,
+      });
+    });
+  });
+
+  it.each([
+    ["an unknown value", "type=comic"],
+    ["an empty value", "type="],
+    ["a value in upper case", "type=BOOK"],
+    ["a repeated parameter", "type=book&type=game"],
+    ["a repeated parameter with the same value", "type=book&type=book"],
+  ])("rejects a type with %s", async (_name, query) => {
+    const res = await agent.get(`/media?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("errors.type", [
+      'Invalid option: expected one of "book"|"movie"|"series"|"game"',
+    ]);
+  });
+
   describe("sorted by rating", () => {
     beforeEach(async () => {
       const items = [
@@ -360,6 +468,17 @@ describe("another user's items", () => {
 
     expect(res.body).toMatchObject({
       items: [{ title: "Dune" }],
+      totalItems: 1,
+    });
+  });
+
+  it("lists only the user's own items of the requested type", async () => {
+    await agent.post("/media").send({ title: "Celeste", type: "game" });
+
+    const res = await agent.get("/media?type=game");
+
+    expect(res.body).toMatchObject({
+      items: [{ title: "Celeste" }],
       totalItems: 1,
     });
   });

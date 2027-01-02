@@ -45,7 +45,7 @@ Zod schemas (derive input types with `z.infer`):
 - `npm run db:reset` erases all data in the development database. Run it only when the user asks.
 - `npm test` deletes and recreates `test.db`. It does not touch `dev.db`.
 - Every media query must filter by `userId`. Another user's item gives 404, the same as a missing item.
-- Body schemas are strict, but `listMediaQuerySchema` is not: an unknown query parameter is ignored without an error. For example, `GET /media?type=book` returns items of all types.
+- Body schemas are strict, but `listMediaQuerySchema` is not: an unknown query parameter is ignored without an error. For example, `GET /media?author=Tolkien` returns the same list as `GET /media`.
 - `updateMediaSchema` rejects `rating: null`, so a client cannot remove only the rating.
 - SQLite does not enforce the rating range, the title length or the enum values. Code that writes through Prisma directly, such as `prisma/seed.ts`, must follow the rules itself.
 - Node runs the `.ts` files directly, without a build. Use `.ts` in relative imports, and only erasable TypeScript syntax: union types or `as const` objects, not `enum` or parameter properties.

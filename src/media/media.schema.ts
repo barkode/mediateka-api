@@ -30,6 +30,7 @@ export const updateMediaSchema = z
   });
 
 export const listMediaQuerySchema = z.object({
+  type: mediaTypeSchema.optional(),
   status: mediaStatusSchema.optional(),
   sort: mediaSortSchema.optional(),
   page: z.coerce.number().int().min(1).default(1),
