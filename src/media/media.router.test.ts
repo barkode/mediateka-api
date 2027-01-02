@@ -166,6 +166,156 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  describe("sorted by rating", () => {
+    beforeEach(async () => {
+      const items = [
+        { title: "Five old", status: "completed", rating: 5 },
+        { title: "Planned old", status: "planned" },
+        { title: "Three", status: "completed", rating: 3 },
+        { title: "Completed unrated", status: "completed" },
+        { title: "Five new", status: "completed", rating: 5 },
+        { title: "Planned new", status: "planned" },
+      ];
+      for (const item of items) {
+        await agent.post("/media").send({ ...item, type: "book" });
+      }
+    });
+
+    it("lists the highest ratings first and unrated items last", async () => {
+      const res = await agent.get("/media?sort=rating_desc");
+
+      expect(res.body).toMatchObject({
+        items: [
+          { title: "Five new" },
+          { title: "Five old" },
+          { title: "Three" },
+          { title: "Planned new" },
+          { title: "Completed unrated" },
+          { title: "Planned old" },
+        ],
+        totalItems: 6,
+      });
+    });
+
+    it("lists the lowest ratings first and unrated items last", async () => {
+      const res = await agent.get("/media?sort=rating_asc");
+
+      expect(res.body).toMatchObject({
+        items: [
+          { title: "Three" },
+          { title: "Five new" },
+          { title: "Five old" },
+          { title: "Planned new" },
+          { title: "Completed unrated" },
+          { title: "Planned old" },
+        ],
+        totalItems: 6,
+      });
+    });
+
+    it("sorts the filtered list before dividing it into pages", async () => {
+      const res = await agent.get(
+        "/media?status=completed&sort=rating_asc&page=2&perPage=2",
+      );
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Five old" }, { title: "Completed unrated" }],
+        totalItems: 4,
+        totalPages: 2,
+      });
+    });
+
+    it("sorts the filtered list from the highest rating across pages", async () => {
+      const res = await agent.get(
+        "/media?status=completed&sort=rating_desc&page=2&perPage=2",
+      );
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Three" }, { title: "Completed unrated" }],
+        totalItems: 4,
+        totalPages: 2,
+      });
+    });
+
+    it("orders items with the same rating by creation date, not by id", async () => {
+      // The item with the higher id gets the earlier creation date.
+      await prisma.mediaItem.updateMany({
+        where: { title: "Five new" },
+        data: { createdAt: new Date("2020-01-01T00:00:00Z") },
+      });
+
+      const res = await agent.get("/media?sort=rating_desc&perPage=2");
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Five old" }, { title: "Five new" }],
+      });
+    });
+
+    it("moves an item that is no longer completed to the unrated items", async () => {
+      const item = await prisma.mediaItem.findFirstOrThrow({
+        where: { title: "Three" },
+      });
+      await agent.patch(`/media/${item.id}`).send({ status: "planned" });
+
+      const res = await agent.get("/media?sort=rating_asc");
+
+      expect(res.body).toMatchObject({
+        items: [
+          { title: "Five new" },
+          { title: "Five old" },
+          { title: "Planned new" },
+          { title: "Completed unrated" },
+          { title: "Three", rating: null },
+          { title: "Planned old" },
+        ],
+      });
+    });
+
+    it.each(["rating_desc", "rating_asc"])(
+      "lists the newest items first with %s when the filter leaves only unrated items",
+      async (sort) => {
+        const res = await agent.get(`/media?status=planned&sort=${sort}`);
+
+        expect(res.body).toMatchObject({
+          items: [{ title: "Planned new" }, { title: "Planned old" }],
+        });
+      },
+    );
+
+    it.each(["rating_desc", "rating_asc"])(
+      "lists the newest items first with %s when no item is rated",
+      async (sort) => {
+        await prisma.mediaItem.deleteMany({ where: { rating: { not: null } } });
+
+        const res = await agent.get(`/media?sort=${sort}`);
+
+        expect(res.body).toMatchObject({
+          items: [
+            { title: "Planned new" },
+            { title: "Completed unrated" },
+            { title: "Planned old" },
+          ],
+        });
+      },
+    );
+  });
+
+  it.each([
+    ["an unknown field", "sort=title_asc"],
+    ["an unknown direction", "sort=rating_up"],
+    ["no direction", "sort=rating"],
+    ["an empty value", "sort="],
+    ["a value in upper case", "sort=RATING_DESC"],
+    ["a repeated parameter", "sort=rating_desc&sort=rating_asc"],
+  ])("rejects a sort with %s", async (_name, query) => {
+    const res = await agent.get(`/media?${query}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("errors.sort", [
+      'Invalid option: expected one of "rating_desc"|"rating_asc"',
+    ]);
+  });
 });
 
 describe("another user's items", () => {

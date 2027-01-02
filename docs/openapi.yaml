@@ -168,7 +168,7 @@ paths:
       operationId: listMedia
       summary: List items
       description: |
-        Returns one page of the user's own items. The newest items come first, by creation date.
+        Returns one page of the user's own items. Without `sort`, the newest items come first, by creation date. The status filter and the sort apply to the whole list before it is divided into pages.
 
         An unknown query parameter is ignored without an error. For example, `GET /media?type=book` returns items of all types.
       parameters:
@@ -177,6 +177,14 @@ paths:
           description: Return only the items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: |
+            Sort the list by rating: `rating_desc` puts the highest ratings first, `rating_asc` the lowest.
+
+            In both directions, items without a rating come last, and items with the same rating are ordered by creation date, newest first. The value is case-sensitive. Any other value, an empty value or a repeated `sort` gives a 400 error.
+          schema:
+            $ref: "#/components/schemas/MediaSort"
         - name: page
           in: query
           description: Page number. A page after the last one has no items.
@@ -466,6 +474,9 @@ components:
     MediaStatus:
       type: string
       enum: [planned, in_progress, completed]
+    MediaSort:
+      type: string
+      enum: [rating_desc, rating_asc]
     Title:
       type: string
       minLength: 1

@@ -36,7 +36,7 @@ Helpers:
 
 Zod schemas (derive input types with `z.infer`):
 
-- `src/media/media.schema.ts`: `mediaTypeSchema`, `mediaStatusSchema`, `ratingSchema`, `createMediaSchema`, `updateMediaSchema`, `listMediaQuerySchema`, `mediaIdParamsSchema`. The title rule is the private `titleSchema` in the same file.
+- `src/media/media.schema.ts`: `mediaTypeSchema`, `mediaStatusSchema`, `mediaSortSchema`, `ratingSchema`, `createMediaSchema`, `updateMediaSchema`, `listMediaQuerySchema`, `mediaIdParamsSchema`. The title rule is the private `titleSchema` in the same file.
 - `src/auth/auth.schema.ts`: `registerSchema`, `loginSchema`. The email rule is the private `emailSchema` in the same file.
 - `src/config/env.ts`: add new environment variables to `envSchema` and read them from `env`.
 

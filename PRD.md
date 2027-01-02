@@ -12,7 +12,7 @@ Each user is one person who keeps their own list. Users do not see each other's 
 
 - Register, log in, log out and get the current user.
 - Add, read, change and delete items in the user's own list.
-- List items in pages, with an optional filter by status.
+- List items in pages, with an optional filter by status and optional sorting by rating.
 
 An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`planned`, `in_progress`, `completed`), a rating and a completion date.
 
@@ -22,6 +22,7 @@ An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`plan
 
 - A user can access only their own items.
 - A rating is an integer from 1 to 5. Only completed items have a rating.
+- The list can be sorted by rating, highest or lowest first. In both directions, items without a rating come last, and items with the same rating are ordered by creation date, newest first.
 
 ### Current behavior in the code
 
@@ -42,7 +43,7 @@ Items:
 
 List:
 
-- The newest items come first, by creation date.
+- Without sorting by rating, the newest items come first, by creation date.
 - A page has 20 items by default and 100 at most.
 
 Accounts:
