@@ -31,6 +31,7 @@ Helpers:
 - `findUserBySessionToken` in `src/auth/auth.service.ts`: session lookup, including expiry.
 - `hashToken` in `src/helpers/hash-token.ts`: the database stores only the hash of a session token.
 - `applyCompletionRule(current, changes, now)` in `src/media/completion-rule.ts`: the only place that decides `status`, `rating` and `completedAt`. Every service write to these fields goes through it.
+- `sortByTitle(items, direction)` in `src/media/title-order.ts`: the only place that defines the title order. SQLite cannot sort by it.
 - `mediaSelect` in `src/media/media.service.ts`: the public fields of a media item. Use it in every query that returns an item.
 - `createError(status, message)` from `http-errors`: throw it in services. `src/middleware/error-handler.ts` turns it, any `ZodError`, and the `URIError` that Express throws for a malformed escape in a path parameter, into the JSON response.
 

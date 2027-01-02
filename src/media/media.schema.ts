@@ -3,7 +3,16 @@ import { MediaStatus, MediaType } from "../../generated/prisma/enums.ts";
 
 export const mediaTypeSchema = z.enum(MediaType);
 export const mediaStatusSchema = z.enum(MediaStatus);
-export const mediaSortSchema = z.enum(["rating_desc", "rating_asc"]);
+export const mediaSortSchema = z.enum([
+  "rating_desc",
+  "rating_asc",
+  "title_asc",
+  "title_desc",
+  "completed_at_asc",
+  "completed_at_desc",
+  "type_asc",
+  "type_desc",
+]);
 
 const titleSchema = z.string().trim().min(1).max(100);
 

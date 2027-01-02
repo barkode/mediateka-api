@@ -8,6 +8,7 @@ import type {
   MediaSortValue,
   UpdateMediaInput,
 } from "./media.schema.ts";
+import { sortByTitle, type SortDirection } from "./title-order.ts";
 
 const MEDIA_NOT_FOUND = "Media item not found";
 
@@ -31,10 +32,25 @@ const newestFirst: Prisma.MediaItemOrderByWithRelationInput[] = [
   { id: "desc" },
 ];
 
+// SQLite cannot sort by the title order, so the service sorts these in code.
+const titleSorts = {
+  title_asc: "asc",
+  title_desc: "desc",
+} satisfies Partial<Record<MediaSortValue, SortDirection>>;
+
+type TitleSort = keyof typeof titleSorts;
+
 const sortOrders = {
   rating_desc: { rating: { sort: "desc", nulls: "last" } },
   rating_asc: { rating: { sort: "asc", nulls: "last" } },
-} satisfies Record<MediaSortValue, Prisma.MediaItemOrderByWithRelationInput>;
+  completed_at_desc: { completedAt: { sort: "desc", nulls: "last" } },
+  completed_at_asc: { completedAt: { sort: "asc", nulls: "last" } },
+  type_asc: { type: "asc" },
+  type_desc: { type: "desc" },
+} satisfies Record<
+  Exclude<MediaSortValue, TitleSort>,
+  Prisma.MediaItemOrderByWithRelationInput
+>;
 
 type MediaPage = {
   items: MediaItem[];
@@ -49,6 +65,9 @@ export async function list(
   { type, status, sort, page, perPage }: ListMediaQuery,
 ): Promise<MediaPage> {
   const where = { userId, type, status };
+  if (sort === "title_asc" || sort === "title_desc") {
+    return listByTitle(where, titleSorts[sort], page, perPage);
+  }
   const [items, totalItems] = await Promise.all([
     prisma.mediaItem.findMany({
       where,
@@ -67,6 +86,38 @@ export async function list(
     totalItems,
     totalPages: Math.ceil(totalItems / perPage),
   };
+}
+
+async function listByTitle(
+  where: Prisma.MediaItemWhereInput & { userId: number },
+  direction: SortDirection,
+  page: number,
+  perPage: number,
+): Promise<MediaPage> {
+  // One transaction, so that an item cannot disappear between the two reads.
+  return prisma.$transaction(async (tx) => {
+    const titles = await tx.mediaItem.findMany({
+      where,
+      select: { id: true, title: true },
+      orderBy: newestFirst,
+    });
+    const start = (page - 1) * perPage;
+    const pageIds = sortByTitle(titles, direction)
+      .slice(start, start + perPage)
+      .map(({ id }) => id);
+    const pageItems = await tx.mediaItem.findMany({
+      where: { userId: where.userId, id: { in: pageIds } },
+      select: mediaSelect,
+    });
+    const itemsById = new Map(pageItems.map((item) => [item.id, item]));
+    return {
+      items: pageIds.flatMap((id) => itemsById.get(id) ?? []),
+      page,
+      perPage,
+      totalItems: titles.length,
+      totalPages: Math.ceil(titles.length / perPage),
+    };
+  });
 }
 
 export async function getById(userId: number, id: number): Promise<MediaItem> {

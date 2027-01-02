@@ -409,19 +409,185 @@ describe("GET /media", () => {
     );
   });
 
+  describe("sorted by title, completion date or type", () => {
+    beforeEach(async () => {
+      const items = [
+        { title: "dune", type: "movie", status: "completed" },
+        { title: "#Alive", type: "movie", status: "planned" },
+        { title: "Portal 10", type: "game", status: "planned" },
+        { title: "Тіні", type: "book", status: "completed" },
+        { title: "Portal 2", type: "game", status: "completed" },
+        { title: "Dark", type: "series", status: "in_progress" },
+        { title: "Dune", type: "book", status: "planned" },
+      ];
+      for (const item of items) {
+        await agent.post("/media").send(item);
+      }
+      // The same day, in an order that differs from the creation order.
+      const completions = [
+        ["dune", "2026-05-01T12:00:00.002Z"],
+        ["Тіні", "2026-05-01T12:00:00.003Z"],
+        ["Portal 2", "2026-05-01T12:00:00.001Z"],
+      ] as const;
+      for (const [title, completedAt] of completions) {
+        await prisma.mediaItem.updateMany({
+          where: { title },
+          data: { completedAt: new Date(completedAt) },
+        });
+      }
+    });
+
+    it.each([
+      [
+        "title_asc",
+        ["Dark", "Dune", "dune", "Portal 2", "Portal 10", "Тіні", "#Alive"],
+      ],
+      [
+        "title_desc",
+        ["Тіні", "Portal 10", "Portal 2", "Dune", "dune", "Dark", "#Alive"],
+      ],
+      [
+        "completed_at_desc",
+        ["Тіні", "dune", "Portal 2", "Dune", "Dark", "Portal 10", "#Alive"],
+      ],
+      [
+        "completed_at_asc",
+        ["Portal 2", "dune", "Тіні", "Dune", "Dark", "Portal 10", "#Alive"],
+      ],
+      [
+        "type_asc",
+        ["Dune", "Тіні", "Portal 2", "Portal 10", "#Alive", "dune", "Dark"],
+      ],
+      [
+        "type_desc",
+        ["Dark", "#Alive", "dune", "Portal 2", "Portal 10", "Dune", "Тіні"],
+      ],
+    ])("lists all items in the order of %s", async (sort, titles) => {
+      const res = await agent.get(`/media?sort=${sort}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        items: titles.map((title) => ({ title })),
+        totalItems: 7,
+        totalPages: 1,
+      });
+    });
+
+    it.each(["title_asc", "title_desc"])(
+      "orders equal titles by creation date, not by id, with %s",
+      async (sort) => {
+        // The item with the higher id gets the earlier creation date.
+        await prisma.mediaItem.updateMany({
+          where: { title: "Dune" },
+          data: { createdAt: new Date("2020-01-01T00:00:00Z") },
+        });
+
+        const res = await agent.get(`/media?sort=${sort}&page=1&perPage=6`);
+
+        const { items } = res.body as { items: { title: string }[] };
+        const titles = items.map(({ title }) => title);
+        expect(titles.indexOf("dune")).toBe(titles.indexOf("Dune") - 1);
+      },
+    );
+
+    it("returns the same item fields as the unsorted list", async () => {
+      const sorted = await agent.get("/media?type=series&sort=title_asc");
+      const unsorted = await agent.get("/media?type=series");
+
+      expect(sorted.body).toEqual(unsorted.body);
+    });
+
+    it.each([
+      ["title_asc", ["dune", "Portal 2"], ["Тіні"]],
+      ["completed_at_desc", ["Тіні", "dune"], ["Portal 2"]],
+      ["type_asc", ["Тіні", "Portal 2"], ["dune"]],
+    ])(
+      "applies the filter, then %s, then the pages",
+      async (sort, firstPage, secondPage) => {
+        const query = `/media?status=completed&sort=${sort}&perPage=2`;
+        const first = await agent.get(query);
+        const second = await agent.get(`${query}&page=2`);
+
+        expect(first.body).toMatchObject({
+          items: firstPage.map((title) => ({ title })),
+          totalItems: 3,
+          totalPages: 2,
+        });
+        expect(second.body).toMatchObject({
+          items: secondPage.map((title) => ({ title })),
+          page: 2,
+          totalItems: 3,
+          totalPages: 2,
+        });
+      },
+    );
+
+    it("returns no items and the real totals after the last page", async () => {
+      const res = await agent.get("/media?sort=title_asc&page=9");
+
+      expect(res.body).toMatchObject({
+        items: [],
+        page: 9,
+        totalItems: 7,
+        totalPages: 1,
+      });
+    });
+
+    it.each([
+      "type=game&sort=type_asc",
+      "type=game&sort=type_desc",
+      "type=game&status=planned&sort=completed_at_asc",
+      "type=game&status=planned&sort=completed_at_desc",
+    ])("lists the newest items first when all are equal: %s", async (query) => {
+      await agent.post("/media").send({ title: "Hades", type: "game" });
+
+      const res = await agent.get(`/media?${query}`);
+
+      const expected = query.includes("planned")
+        ? ["Hades", "Portal 10"]
+        : ["Hades", "Portal 2", "Portal 10"];
+      expect(res.body).toMatchObject({
+        items: expected.map((title) => ({ title })),
+      });
+    });
+
+    it("moves an item that is no longer completed to the undated items", async () => {
+      const item = await prisma.mediaItem.findFirstOrThrow({
+        where: { title: "Тіні" },
+      });
+      await agent.patch(`/media/${item.id}`).send({ status: "planned" });
+
+      const res = await agent.get("/media?sort=completed_at_desc");
+
+      expect(res.body).toMatchObject({
+        items: [
+          { title: "dune" },
+          { title: "Portal 2" },
+          { title: "Dune" },
+          { title: "Dark" },
+          { title: "Тіні", completedAt: null },
+          { title: "Portal 10" },
+          { title: "#Alive" },
+        ],
+      });
+    });
+  });
+
   it.each([
-    ["an unknown field", "sort=title_asc"],
+    ["an unknown field", "sort=status_asc"],
     ["an unknown direction", "sort=rating_up"],
     ["no direction", "sort=rating"],
+    ["a title without a direction", "sort=title"],
     ["an empty value", "sort="],
     ["a value in upper case", "sort=RATING_DESC"],
+    ["a title sort in upper case", "sort=TITLE_ASC"],
     ["a repeated parameter", "sort=rating_desc&sort=rating_asc"],
   ])("rejects a sort with %s", async (_name, query) => {
     const res = await agent.get(`/media?${query}`);
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.sort", [
-      'Invalid option: expected one of "rating_desc"|"rating_asc"',
+      'Invalid option: expected one of "rating_desc"|"rating_asc"|"title_asc"|"title_desc"|"completed_at_asc"|"completed_at_desc"|"type_asc"|"type_desc"',
     ]);
   });
 });
@@ -465,6 +631,17 @@ describe("another user's items", () => {
     await agent.post("/media").send({ title: "Dune", type: "book" });
 
     const res = await agent.get("/media");
+
+    expect(res.body).toMatchObject({
+      items: [{ title: "Dune" }],
+      totalItems: 1,
+    });
+  });
+
+  it("lists only the user's own items when sorted by title", async () => {
+    await agent.post("/media").send({ title: "Dune", type: "book" });
+
+    const res = await agent.get("/media?sort=title_asc");
 
     expect(res.body).toMatchObject({
       items: [{ title: "Dune" }],
