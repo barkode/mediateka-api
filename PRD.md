@@ -12,7 +12,7 @@ Each user is one person who keeps their own list. Users do not see each other's 
 
 - Register, log in, log out and get the current user.
 - Add, read, change and delete items in the user's own list.
-- List items in pages, with optional filters by type and status and optional sorting by rating.
+- List items in pages, with optional filters by type and status and optional sorting by rating, title, completion date or type.
 
 An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`planned`, `in_progress`, `completed`), a rating and a completion date.
 
@@ -23,6 +23,10 @@ An item has a title, a type (`book`, `movie`, `series`, `game`), a status (`plan
 - A user can access only their own items.
 - A rating is an integer from 1 to 5. Only completed items have a rating.
 - The list can be sorted by rating, highest or lowest first. In both directions, items without a rating come last, and items with the same rating are ordered by creation date, newest first.
+- The list can be sorted by title, completion date or type, in both directions. Items with the same value are ordered by creation date, newest first.
+- Sorting by title is alphabetical, for Latin and Cyrillic, and letter case does not matter. Numbers compare by value. Titles that start with a symbol come last in both directions. The full title order is in `specs/sort-by-other-fields.md`.
+- When the list is sorted by completion date, items without a completion date come last in both directions.
+- When the list is sorted by type, the order is alphabetical by the English value: `book`, `game`, `movie`, `series`, or the reverse.
 
 ### Current behavior in the code
 
@@ -43,7 +47,7 @@ Items:
 
 List:
 
-- Without sorting by rating, the newest items come first, by creation date.
+- Without sorting, the newest items come first, by creation date.
 - A page has 20 items by default and 100 at most.
 
 Accounts:
